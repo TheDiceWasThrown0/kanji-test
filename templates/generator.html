@@ -1,0 +1,78 @@
+{% extends "_base.html" %}
+{% block title %}Generate Test — 漢字テスト{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .gen-wrap {
+        flex: 1;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 48px 24px;
+    }
+    .gen-box { width: 100%; max-width: 480px; }
+    .form-row { margin-bottom: 28px; }
+    .checkbox-group { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+    .checkbox-item { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; }
+    .checkbox-item input[type="checkbox"] { width: 16px; height: 16px; flex-shrink: 0; }
+    .checkbox-label-jp { font-size: 1rem; }
+    .hint { font-size: 0.7rem; color: var(--muted); margin-top: 6px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="gen-wrap">
+    <div class="gen-box">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}{% for category, message in messages %}
+                <div class="flash-{{ category }}" role="alert">{{ message }}</div>
+            {% endfor %}{% endif %}
+        {% endwith %}
+
+        <h1 class="page-title">Generate test</h1>
+
+        <form action="{{ url_for('generate_test_for_selected_student') }}" method="POST">
+
+            <div class="form-row">
+                <label for="student_id">Student</label>
+                <select id="student_id" name="student_id" required>
+                    <option value="" disabled selected>— select a student —</option>
+                    {% for student in students %}
+                        <option value="{{ student.id }}">{{ student.name }} (N{{ student.jlpt_level }})</option>
+                    {% endfor %}
+                </select>
+                {% if not students %}
+                    <p class="hint">No students found. <a href="{{ url_for('students_page') }}">Add students first →</a></p>
+                {% else %}
+                    <p class="hint">The test will use the student's assigned JLPT level. Up to 20 kanji are selected at random.</p>
+                {% endif %}
+            </div>
+
+            <div class="form-row">
+                <label>Question types</label>
+                <fieldset style="margin-top:8px;">
+                    <legend>Include in test</legend>
+                    <div class="checkbox-group">
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="ask_meanings" name="ask_meanings" value="true" checked>
+                            <span><span class="checkbox-label-jp">意味</span> — Meaning</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="ask_kunyomi" name="ask_kunyomi" value="true" checked>
+                            <span><span class="checkbox-label-jp">訓読み</span> — Kun'yomi</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="ask_onyomi" name="ask_onyomi" value="true" checked>
+                            <span><span class="checkbox-label-jp">音読み</span> — On'yomi</span>
+                        </label>
+                    </div>
+                </fieldset>
+            </div>
+
+            <input type="submit" value="Generate PDF →" class="btn" style="width:100%; text-align:center; cursor:pointer;">
+
+        </form>
+    </div>
+</div>
+{% endblock %}

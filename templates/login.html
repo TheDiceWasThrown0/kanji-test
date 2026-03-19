@@ -1,0 +1,62 @@
+{% extends "_base.html" %}
+{% block title %}Login — 漢字テスト{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .auth-wrap {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 48px 24px;
+    }
+    .auth-box { width: 100%; max-width: 380px; }
+    .auth-title {
+        font-size: 1.3rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin-bottom: 8px;
+    }
+    .auth-sub {
+        font-size: 0.75rem;
+        color: var(--muted);
+        margin-bottom: 32px;
+    }
+    .form-row { margin-bottom: 24px; }
+    .form-actions { margin-top: 32px; }
+    .auth-footer { margin-top: 24px; font-size: 0.75rem; color: var(--muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+    <div class="auth-box">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}{% for category, message in messages %}
+                <div class="flash-{{ category }}" role="alert">{{ message }}</div>
+            {% endfor %}{% endif %}
+        {% endwith %}
+
+        <h1 class="auth-title">Welcome back.</h1>
+        <p class="auth-sub">Log in to your teacher account.</p>
+
+        <form action="{{ url_for('login') }}" method="POST">
+            <div class="form-row">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required placeholder="you@example.com">
+            </div>
+            <div class="form-row">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required placeholder="••••••••">
+            </div>
+            <div class="form-actions">
+                <input type="submit" value="Log in →" class="btn" style="width:100%; text-align:center; cursor:pointer;">
+            </div>
+        </form>
+
+        <p class="auth-footer">
+            No account? <a href="{{ url_for('signup') }}">Sign up here</a>.
+        </p>
+    </div>
+</div>
+{% endblock %}

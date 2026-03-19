@@ -1,0 +1,90 @@
+{% extends "_base.html" %}
+{% block title %}Reminders — 漢字テスト{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .add-form-grid {
+        display: grid;
+        grid-template-columns: 1fr 160px 160px auto;
+        gap: 16px;
+        align-items: end;
+    }
+    @media (max-width: 700px) {
+        .add-form-grid { grid-template-columns: 1fr; }
+    }
+    .reminder-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--border-light);
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+    .reminder-name { font-weight: 500; font-size: 0.875rem; }
+    .reminder-dates { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+    .reminder-overdue { color: var(--red); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .empty-state { color: var(--muted); font-size: 0.8rem; padding: 32px 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="container page">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for category, message in messages %}
+            <div class="flash-{{ category }}" role="alert">{{ message }}</div>
+        {% endfor %}{% endif %}
+    {% endwith %}
+
+    <h1 class="page-title">Reminders</h1>
+
+    <div class="section">
+        <p class="section-title">Add reminder</p>
+        <form action="{{ url_for('add_reminder') }}" method="POST">
+            <div class="add-form-grid">
+                <div>
+                    <label for="test_name">Test / exam name</label>
+                    <input type="text" id="test_name" name="test_name" required placeholder="e.g. JLPT N3 December">
+                </div>
+                <div>
+                    <label for="test_date">Exam date</label>
+                    <input type="date" id="test_date" name="test_date" required>
+                </div>
+                <div>
+                    <label for="reminder_lead_time">Remind me (days before)</label>
+                    <input type="number" id="reminder_lead_time" name="reminder_lead_time" min="1" max="365" value="7" required>
+                </div>
+                <div>
+                    <input type="submit" value="Add →" class="btn" style="cursor:pointer;">
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section">
+        <p class="section-title">Upcoming reminders ({{ reminders | length }})</p>
+        {% if reminders %}
+            {% for r in reminders %}
+            <div class="reminder-item">
+                <div>
+                    <div class="reminder-name">{{ r.test_name }}</div>
+                    <div class="reminder-dates">
+                        Exam: {{ r.test_date.strftime('%Y-%m-%d') }} &nbsp;·&nbsp;
+                        Reminder: {{ r.reminder_date.strftime('%Y-%m-%d') }}
+                    </div>
+                </div>
+                <form action="{{ url_for('delete_reminder', reminder_id=r.id) }}" method="POST" onsubmit="return confirm('Delete this reminder?');">
+                    <button type="submit" class="btn btn-ghost btn-sm">Delete</button>
+                </form>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p class="empty-state">No reminders set.</p>
+        {% endif %}
+    </div>
+
+</main>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "_base.html" %}
+{% block title %}漢字テスト — Kanji Test Generator{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .landing-wrap {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        min-height: calc(100vh - 57px);
+    }
+    .bg-kanji {
+        position: absolute;
+        font-size: clamp(14rem, 38vw, 28rem);
+        color: rgba(0,0,0,0.04);
+        user-select: none;
+        font-weight: 900;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        line-height: 1;
+        pointer-events: none;
+    }
+    .landing-content {
+        position: relative;
+        z-index: 1;
+        max-width: 560px;
+        padding: 0 24px;
+    }
+    .landing-eyebrow {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--red);
+        margin-bottom: 16px;
+    }
+    .landing-title {
+        font-size: clamp(1.6rem, 4vw, 2.4rem);
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.03em;
+        margin-bottom: 20px;
+    }
+    .landing-desc {
+        font-size: 0.875rem;
+        color: var(--muted);
+        line-height: 1.7;
+        margin-bottom: 32px;
+        max-width: 420px;
+    }
+    .landing-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .landing-meta {
+        margin-top: 48px;
+        font-size: 0.7rem;
+        color: var(--border-light);
+        display: flex;
+        gap: 24px;
+    }
+    .landing-meta span { color: var(--muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="landing-wrap">
+    <div class="bg-kanji">漢</div>
+    <div class="landing-content">
+        <p class="landing-eyebrow">JLPT N1 — N5</p>
+        <h1 class="landing-title">Kanji test generator<br>for Japanese teachers.</h1>
+        <p class="landing-desc">
+            Generate randomised kanji worksheets from the KANJIDIC2 dictionary.
+            Track student progress, record scores, and add assessment notes — all in one place.
+        </p>
+        {% if not current_user.is_authenticated %}
+        <div class="landing-actions">
+            <a href="{{ url_for('signup') }}" class="btn">Get started</a>
+            <a href="{{ url_for('login') }}" style="font-size:0.8rem; text-decoration:none; color:var(--muted);">Already have an account →</a>
+        </div>
+        {% else %}
+        <div class="landing-actions">
+            <a href="{{ url_for('generator_page') }}" class="btn">Open generator</a>
+            <a href="{{ url_for('students_page') }}" style="font-size:0.8rem; text-decoration:none; color:var(--muted);">View students →</a>
+        </div>
+        {% endif %}
+        <div class="landing-meta">
+            <span>13,000+ kanji</span>
+            <span>N1–N5 levels</span>
+            <span>PDF export</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "_base.html" %}
+{% block title %}Students — 漢字テスト{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .add-form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 160px auto;
+        gap: 16px;
+        align-items: end;
+    }
+    @media (max-width: 700px) {
+        .add-form-grid { grid-template-columns: 1fr; }
+    }
+    .level-badge {
+        display: inline-block;
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border: 1.5px solid var(--border-light);
+        color: var(--muted);
+    }
+    .empty-state {
+        text-align: center;
+        padding: 48px 0;
+        color: var(--muted);
+        font-size: 0.8rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="container page">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for category, message in messages %}
+            <div class="flash-{{ category }}" role="alert">{{ message }}</div>
+        {% endfor %}{% endif %}
+    {% endwith %}
+
+    <h1 class="page-title">Students</h1>
+
+    <div class="section">
+        <p class="section-title">Add new student</p>
+        <form action="{{ url_for('add_student') }}" method="POST">
+            <div class="add-form-grid">
+                <div>
+                    <label for="name">Full name</label>
+                    <input type="text" id="name" name="name" required placeholder="e.g. Tanaka Koki">
+                </div>
+                <div>
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required placeholder="k.tanaka@mail.jp">
+                </div>
+                <div>
+                    <label for="jlpt_level">JLPT level</label>
+                    <select id="jlpt_level" name="jlpt_level" required>
+                        <option value="" disabled selected>Select</option>
+                        <option value="5">N5</option>
+                        <option value="4">N4</option>
+                        <option value="3">N3</option>
+                        <option value="2">N2</option>
+                        <option value="1">N1</option>
+                    </select>
+                </div>
+                <div>
+                    <input type="submit" value="Add →" class="btn" style="cursor:pointer;">
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section">
+        <p class="section-title">Your students ({{ students | length }})</p>
+        {% if students %}
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Level</th>
+                        <th>Added</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in students %}
+                    <tr>
+                        <td style="font-weight:500;">{{ s.name }}</td>
+                        <td style="color:var(--muted);">{{ s.email }}</td>
+                        <td><span class="level-badge">N{{ s.jlpt_level }}</span></td>
+                        <td style="color:var(--muted);">{{ s.created_at.split(' ')[0] }}</td>
+                        <td><a href="{{ url_for('student_record_page', student_id=s.id) }}" style="font-size:0.75rem;">view record →</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">No students yet. Add your first student above.</div>
+        {% endif %}
+    </div>
+
+</main>
+{% endblock %}

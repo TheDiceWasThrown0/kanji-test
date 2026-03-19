@@ -1,0 +1,168 @@
+{% extends "_base.html" %}
+{% block title %}{{ student.name }} — 漢字テスト{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .student-meta {
+        display: flex;
+        gap: 32px;
+        flex-wrap: wrap;
+        margin-bottom: 40px;
+    }
+    .meta-item { }
+    .meta-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 2px; }
+    .meta-value { font-size: 0.9rem; font-weight: 500; }
+
+    .stats-row {
+        display: flex;
+        gap: 40px;
+        flex-wrap: wrap;
+        padding: 20px 0;
+        border-top: 1px solid var(--border-light);
+        border-bottom: 1px solid var(--border-light);
+        margin-bottom: 40px;
+    }
+    .stat-num { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+    .stat-lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; }
+
+    .score-form { display: flex; gap: 8px; align-items: center; }
+    .score-form input[type="number"] {
+        width: 60px;
+        padding: 3px 4px;
+        font-size: 0.75rem;
+        border-bottom-width: 1.5px;
+    }
+    .assessment-card {
+        border-left: 3px solid var(--border-light);
+        padding: 12px 16px;
+        margin-bottom: 12px;
+    }
+    .assessment-date { font-size: 0.7rem; color: var(--muted); margin-bottom: 6px; }
+    .assessment-notes { font-size: 0.8rem; white-space: pre-wrap; }
+    .empty-state { color: var(--muted); font-size: 0.8rem; padding: 24px 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="container page">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for category, message in messages %}
+            <div class="flash-{{ category }}" role="alert">{{ message }}</div>
+        {% endfor %}{% endif %}
+    {% endwith %}
+
+    <div style="margin-bottom:8px;">
+        <a href="{{ url_for('students_page') }}" style="font-size:0.75rem; text-decoration:none; color:var(--muted);">← students</a>
+    </div>
+    <h1 class="page-title">{{ student.name }}</h1>
+
+    <div class="student-meta">
+        <div class="meta-item">
+            <div class="meta-label">Email</div>
+            <div class="meta-value">{{ student.email }}</div>
+        </div>
+        <div class="meta-item">
+            <div class="meta-label">JLPT Level</div>
+            <div class="meta-value">N{{ student.jlpt_level }}</div>
+        </div>
+        <div class="meta-item">
+            <div class="meta-label">Registered</div>
+            <div class="meta-value">{{ student.created_at.split(' ')[0] }}</div>
+        </div>
+    </div>
+
+    <div class="stats-row">
+        <div>
+            <div class="stat-num">{{ total_tests_taken }}</div>
+            <div class="stat-lbl">Tests taken</div>
+        </div>
+        <div>
+            <div class="stat-num">
+                {% if average_score is not none %}{{ "%.1f" | format(average_score) }}%{% else %}—{% endif %}
+            </div>
+            <div class="stat-lbl">Average score</div>
+        </div>
+    </div>
+
+    <div style="margin-bottom: 40px;">
+        <a href="{{ url_for('generator_page') }}" class="btn btn-sm">Generate new test</a>
+    </div>
+
+    <hr class="divider">
+
+    <!-- ASSESSMENTS -->
+    <div class="section">
+        <p class="section-title">Teacher assessments</p>
+
+        <form action="{{ url_for('add_assessment_route', student_id=student.id) }}" method="POST" style="margin-bottom:32px;">
+            <label for="assessment_notes">New assessment note</label>
+            <textarea id="assessment_notes" name="assessment_notes" rows="4" required
+                      placeholder="Write your notes here..." style="border:1.5px solid var(--border-light); border-bottom:2px solid var(--border); padding:10px; width:100%; margin-top:4px; resize:vertical;"></textarea>
+            <div style="margin-top:12px;">
+                <button type="submit" class="btn btn-sm">Save note</button>
+            </div>
+        </form>
+
+        {% if teacher_assessments %}
+            {% for a in teacher_assessments %}
+            <div class="assessment-card">
+                <div class="assessment-date">{{ a.assessment_date.split('.')[0] }}</div>
+                <div class="assessment-notes">{{ a.notes }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p class="empty-state">No assessments recorded yet.</p>
+        {% endif %}
+    </div>
+
+    <hr class="divider">
+
+    <!-- TEST HISTORY -->
+    <div class="section">
+        <p class="section-title">Test history</p>
+        {% if generated_tests %}
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Level</th>
+                        <th>Kanji</th>
+                        <th>Score</th>
+                        <th>Record score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for test in generated_tests %}
+                    <tr>
+                        <td style="color:var(--muted);">{{ test.test_date.split('.')[0] }}</td>
+                        <td>N{{ test.jlpt_level_tested }}</td>
+                        <td>{{ test.kanji_list | length }}</td>
+                        <td>
+                            {% if test.score is not none %}
+                                {{ test.score }}{% if test.max_score is not none %} / {{ test.max_score }}{% endif %}
+                            {% else %}
+                                <span style="color:var(--muted);">not graded</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form action="{{ url_for('record_score_route', test_id=test.id) }}" method="POST" class="score-form">
+                                <input type="number" name="score" placeholder="Score" min="0" value="{{ test.score if test.score is not none else '' }}">
+                                <span style="color:var(--muted); font-size:0.8rem;">/</span>
+                                <input type="number" name="max_score" placeholder="Max" min="0" value="{{ test.max_score if test.max_score is not none else '' }}">
+                                <button type="submit" class="btn btn-sm">Save</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <p class="empty-state">No tests generated for this student yet.</p>
+        {% endif %}
+    </div>
+
+</main>
+{% endblock %}

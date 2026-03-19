@@ -1,0 +1,131 @@
+{% extends "_base.html" %}
+{% block title %}Kanji Browser — 漢字テスト{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .filter-bar {
+        display: flex;
+        align-items: flex-end;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .filter-bar .form-row { margin-bottom: 0; min-width: 180px; }
+    .browser-meta {
+        font-size: 0.75rem;
+        color: var(--muted);
+        margin-bottom: 24px;
+    }
+    .kanji-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 1px;
+        background: var(--border-light);
+        border: 1px solid var(--border-light);
+        margin-bottom: 40px;
+    }
+    .kanji-card {
+        background: var(--bg);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+    }
+    .kanji-card:hover { background: var(--hover-bg); }
+    .kanji-char {
+        font-size: 2.8rem;
+        line-height: 1;
+        margin-bottom: 10px;
+        font-weight: 400;
+    }
+    .kanji-level {
+        font-size: 0.65rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--red);
+        margin-bottom: 8px;
+    }
+    .kanji-detail { font-size: 0.7rem; color: var(--muted); margin-bottom: 3px; line-height: 1.5; }
+    .kanji-detail strong { color: var(--text); font-weight: 500; }
+    .pagination {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        font-size: 0.75rem;
+    }
+    .pagination a, .pagination span {
+        display: inline-block;
+        padding: 5px 10px;
+        border: 1.5px solid var(--border-light);
+        text-decoration: none;
+        color: var(--text);
+    }
+    .pagination a:hover { border-color: var(--text); background: var(--hover-bg); }
+    .pagination .current { border-color: var(--text); font-weight: 700; }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="container page">
+    <h1 class="page-title">Kanji browser</h1>
+
+    <form method="GET" action="{{ url_for('kanji_browser_page') }}" class="filter-bar">
+        <div class="form-row">
+            <label for="jlpt_filter">JLPT level</label>
+            <select id="jlpt_filter" name="jlpt_filter" style="min-width:140px;">
+                <option value="" {% if not active_jlpt_filter %}selected{% endif %}>All levels</option>
+                <option value="5" {% if active_jlpt_filter == 5 %}selected{% endif %}>N5</option>
+                <option value="4" {% if active_jlpt_filter == 4 %}selected{% endif %}>N4</option>
+                <option value="3" {% if active_jlpt_filter == 3 %}selected{% endif %}>N3</option>
+                <option value="2" {% if active_jlpt_filter == 2 %}selected{% endif %}>N2</option>
+                <option value="1" {% if active_jlpt_filter == 1 %}selected{% endif %}>N1</option>
+                <option value="none" {% if active_jlpt_filter == 'none' %}selected{% endif %}>No level</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-sm">Filter</button>
+    </form>
+
+    <p class="browser-meta">
+        Showing {{ kanji_page_items | length }} of {{ total_kanji_in_view }} kanji
+        {% if active_jlpt_filter and active_jlpt_filter != 'none' %}(N{{ active_jlpt_filter }})
+        {% elif active_jlpt_filter == 'none' %}(no JLPT level){% endif %}
+        — page {{ current_page }} / {{ total_pages }}
+    </p>
+
+    {% if kanji_page_items %}
+    <div class="kanji-grid">
+        {% for item in kanji_page_items %}
+        <div class="kanji-card">
+            <div class="kanji-char">{{ item.character }}</div>
+            {% if item.details.jlpt_level %}
+            <div class="kanji-level">N{{ item.details.jlpt_level }}</div>
+            {% endif %}
+            <div class="kanji-detail"><strong>Meaning</strong> {{ item.details.meanings | join(', ') | truncate(60, True) if item.details.meanings else '—' }}</div>
+            <div class="kanji-detail"><strong>On</strong> {{ item.details.onyomi | join('、') if item.details.onyomi else '—' }}</div>
+            <div class="kanji-detail"><strong>Kun</strong> {{ item.details.kunyomi | join('、') if item.details.kunyomi else '—' }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        {% if current_page > 1 %}
+            <a href="{{ url_for('kanji_browser_page', page=current_page - 1, jlpt_filter=active_jlpt_filter if active_jlpt_filter else '') }}">← prev</a>
+        {% endif %}
+        <span class="current">{{ current_page }} / {{ total_pages }}</span>
+        {% if current_page < total_pages %}
+            <a href="{{ url_for('kanji_browser_page', page=current_page + 1, jlpt_filter=active_jlpt_filter if active_jlpt_filter else '') }}">next →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <p style="color:var(--muted); font-size:0.8rem; padding:40px 0;">
+        No kanji found{% if active_jlpt_filter %} for the selected level{% endif %}.
+    </p>
+    {% endif %}
+
+</main>
+{% endblock %}
